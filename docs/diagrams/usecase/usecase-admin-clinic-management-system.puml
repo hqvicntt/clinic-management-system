@@ -1,0 +1,52 @@
+@startuml
+title UseCase Admin - Clinic Management System
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+    BackgroundColor #FEF2F2
+    BorderColor #DC2626
+    ArrowColor #475569
+    FontName Arial
+}
+
+actor "Quản trị viên" as Admin
+
+rectangle "Phân hệ Quản trị viên" {
+    usecase "Đăng nhập" as UC_Login
+    
+    usecase "Quản lý tài khoản nhân sự (Bác sĩ, Lễ tân)" as UC_Staff
+    usecase "Quản lý tài khoản Bệnh nhân" as UC_PatientAcc
+    usecase "Phân công chuyên khoa và Cấu hình giá khám bác sĩ" as UC_AssignDoc
+    usecase "Khóa / Mở khóa tài khoản" as UC_ToggleUser
+    
+    usecase "Quản lý danh mục Chuyên khoa" as UC_Specialty
+    usecase "Quản lý danh mục Thuốc" as UC_Medicine
+    
+    usecase "Xem Dashboard thống kê lượt khám và doanh thu" as UC_Dashboard
+    usecase "Xuất báo cáo doanh thu (Excel / PDF)" as UC_ExportReport
+}
+
+' Primary connect from Admin
+Admin --> UC_Login
+Admin --> UC_Staff
+Admin --> UC_PatientAcc
+Admin --> UC_Specialty
+Admin --> UC_Medicine
+Admin --> UC_Dashboard
+
+' Relationship <<include>>: Mandatory
+UC_Staff ..> UC_Login : <<include>>
+UC_Specialty ..> UC_Login : <<include>>
+UC_Medicine ..> UC_Login : <<include>>
+UC_Dashboard ..> UC_Login : <<include>>
+
+' Relationship <<extend>>: Optional
+UC_AssignDoc ..> UC_Staff : <<extend>>
+UC_ToggleUser ..> UC_Staff : <<extend>>
+UC_ExportReport ..> UC_Dashboard : <<extend>>
+UC_ToggleUser ..> UC_PatientAcc : <<extend>>
+
+@enduml

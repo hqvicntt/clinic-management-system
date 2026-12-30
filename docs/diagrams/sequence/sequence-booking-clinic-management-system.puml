@@ -1,0 +1,89 @@
+@startuml
+
+title Sequence Booking - Clinic Management System
+
+autonumber
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam sequence {
+    ArrowColor #334155
+    ActorBorderColor #2563EB
+    ActorBackgroundColor #EFF6FF
+    LifeLineBorderColor #64748B
+    ParticipantBorderColor #2563EB
+    ParticipantBackgroundColor #F8FAFC
+    ParticipantFontName Arial
+    BoxBorderColor #CBD5E1
+    BoxBackgroundColor #F1F5F9
+}
+
+' 1. Declare components to participate in project like Layered Architecture
+actor "Bệnh nhân" as Patient
+boundary "Flutter App" as App
+
+box "Backend - Java Spring Boot"
+    control "AppointmentController" as Ctrl
+    control "AppointmentService" as Svc
+    entity "ScheduleRepository" as SchRepo
+    entity "AppointmentRepository" as ApptRepo
+end box
+
+database "PostgreSQL" as DB
+
+' 2. Start flow interaction
+Patient -> App : Chọn bác sĩ, khung giờ (slot) &\nbấm nút "Xác nhận đặt lịch
+activate App
+
+App -> Ctrl : Post /app/v1/appointment\n(Authorization: Bearer JWT, BookingRequest)
+activate Ctrl
+
+Ctrl -> Svc : createAppointment(userId, request)
+activate Svc
+
+' 3. Start Trasaction and Pessimistic Lock
+note over Svc, DB : Bắt đầu @transactional\nKhoá dòng dữ liệu để chống Race Condition
+Svc -> SchRepo : findByIdWithPessimisticLock(ScheduleId)
+activate SchRepo
+SchRepo -> DB : SELECT * FROM doctor_schedules\nWHERE id = ? FOR UPDATE
+deactivate SchRepo
+' 4. Conditional Braching to check status time
+alt Khung giờ đang trống (status == AVAILABLE)
+    Svc -> SchRepo : Cập nhật status = BOOKED và save()
+    activate SchRepo
+    SchRepo -> DB : UPDATE doctor_schedules SET status = 'BOOKED'
+    activate DB
+    DB -> SchRepo : OK
+    deactivate DB
+    deactivate SchRepo
+    
+    ' Self-Message
+    Svc -> Svc: ggenerateAppointmentCode()
+    
+    Svc -> ApptRepo : save(newAppointment)
+    activate ApptRepo
+    ApptRepo -> DB : INSERT INTO Appointments (...)
+    activate DB
+    DB --> ApptRepo : Saved Appointment Entity
+    deactivate DB
+    ApptRepo --> Svc : Appointment
+    deactivate ApptRepo
+    
+    note over Svc, DB : Commit Transaction (Tự động nhả khoá dòng DB)
+    
+    Svc --> Ctrl : AppointmentResponse (Mã phiếu, thông tin QR)
+    Ctrl --> App : HTTP 201 Created (AppointmentResponse)
+    App --> Patient : Hiển thị màn hình Đặt lịch thành công &\nMã QR Phiếu khám
+else Khung giờ đã bị người khác đặt trước (status != AVAILABLE)
+    note over Svc, DB : Rollback Transaction (Nhả khoá dòng DB)
+    
+    Svc --> Ctrl : Ném ngoại lệ SlotAlreadyBookedException
+    deactivate Svc
+    
+    Ctrl --> App : HTTP 409 Conflict\n("Khung giờ này vừa có người đặt, vui lòng chọn giờ khác")
+    deactivate Ctrl
+    
+    App --> Patient : Hiển thị thông báo lỗi &\ntải lại danh sách giờ trống
+    deactivate App
+end
+
+@enduml

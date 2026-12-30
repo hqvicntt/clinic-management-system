@@ -1,0 +1,130 @@
+Project ClinicManager {
+  database_type: 'PostgraSQL'
+  Note: 'Clinic Management System (CMS)'
+}
+
+// Module 1: Identity and Access Management (IAM)
+Table users {
+  id bigserial [pk]
+  email varchar(100) [unique, not null]
+  password_hash varchar(255) [not null]
+  full_name varchar(100) [not null]
+  phone varchar(15) [unique, not null]
+  avatar_url text
+  role varchar(20) [not null, note: 'PATIENT, DOCTOR, RECEPTIONIST, ADMIN']
+  is_active boolean [default: true]
+  created_at timestamp [default: `now()`]
+}
+
+Table patients {
+  id bigserial [pk]
+  user_id bigint [unique, not null, ref: - users.id]
+  date_of_birth date
+  gender varchar(10) [note: 'MALE, FEMALE, OTHER']
+  blood_type varchar(5)
+  allergies text [note: 'Tiền sử dị ứng thuốc']
+  address text
+}
+
+Table specialties {
+  id serial [pk]
+  name varchar(100) [unique, not null]
+  description text
+  icon_url text
+}
+
+Table doctors {
+  id bigserial [pk]
+  user_id bigint [unique, not null, ref: - users.id]
+  specialty_id int [not null, ref: > specialties.id]
+  degree varchar(50) [note: 'Thạc sĩ, Tiến sĩ, CK1, CK2']
+  experience_years int [default: 0]
+  consultation_fee decimal(12,2) [not null, note: 'Gía khám mặc định']
+  bio text
+}
+
+// Module 2: Scheduling and Booking
+Table doctor_schedules {
+  id bigserial [pk]
+  doctor_id bigint [not null, ref: > doctors.id]
+  work_date date [not null]
+  start_time time [not null]
+  end_time time [not null]
+  status varchar(20) [default: 'AVAILABLE', note: 'AVAILABLE, BOOKED, LOCKED']
+
+  indexes {
+    (doctor_id, work_date, start_time) [unique]
+  }
+}
+
+Table appointments {
+  id bigserial [pk]
+  appointment_code varchar(20) [unique, not null, note: 'Mã dùng sinh QR Check-in']
+  patient_id bigint [not null, ref: > patients.id]
+  doctor_id bigint [not null, ref:  > doctors.id]
+  schedule_id bigint [unique, not null, ref: - doctor_schedules.id]
+  symptoms text [note: 'Triệu chứng ban đầu bệnh nhân nhập']
+  status varchar(20) [default: 'PENDING', note: 'PENDING, CONFIRMED, CHECKED_IN, COMPLETED, CANCELLED']
+  payment_status varchar(20) [default: 'UNPAID', note: 'UNPAID, PAID, REFUNDED']
+  fee_amount decimal(12,2) [not null]
+  create_at timestamp [default: `now()`]
+}
+
+// Module 3: Clinical and Pharmacy
+Table medical_records {
+  id bigserial [pk]
+  appointment_id bigint [unique, not null, ref: - appointments.id]
+  diagnosis text [not null, note: 'Chẩn đoán bệnh']
+  doctor_notes text [note: 'Lời dặn dò của bác sĩ']
+  re_examination_date date [note: 'Ngày hẹn tái khám (nếu có)']
+  created_at timestamp [default: `now()`]
+}
+
+Table medicines {
+  id serial [pk]
+  name varchar(150) [unique, not null]
+  unit varchar(30) [not null, note: 'Viên, Vỉ, Hộp, Chai']
+  default_usage text [note: 'Hướng dẫn sử dụng mặc định']
+  is_active boolean [default: true]
+}
+
+Table prescriptions {
+  id bigserial [pk]
+  medical_record_id bigint [not null, ref: > medical_records.id]
+  medicine_id int [not null, ref: > medicines.id]
+  quantity int [not null]
+  dosage_instruction varchar(255) [not null, note: 'VD: Sáng 1 viên, Chiều 1 viên sau ăn']
+}
+
+// Module 4: Billing and Payments
+Table payments {
+  id bigserial [pk]
+  appointment_id bigint [not null, ref: > appointments.id]
+  amount decimal(12,2) [not null]
+  payment_method varchar(30) [note: 'VIETQR, CASH_AT_COUNTER']
+  transaction_ref varchar(100) [note: 'Mã giao dịch ngân hàng giả lập']
+  paid_at timestamp [default: `now()`]
+}
+
+// TableGroups
+TableGroup iam_module {
+  users
+  patients
+  specialties
+  doctors
+}
+
+TableGroup booking_module {
+  doctor_schedules
+  appointments
+}
+
+TableGroup clinical_module {
+  medical_records
+  medicines
+  prescriptions
+}
+
+TableGroup billing_module {
+  payments
+}

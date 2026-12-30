@@ -1,0 +1,43 @@
+@startuml
+title Usecase Doctor - Clinic Management System
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+    BackgroundColor #F0FDF4
+    BorderColor #16A34A
+    ArrowColor #475569
+    FontName Arial
+}
+
+actor "Bác sĩ" as Doctor
+
+rectangle "Phân hệ Bác sĩ" {
+    usecase "Đăng nhập" as UC_Login
+    usecase "Đăng ký ca làm việc" as UC_WorkShift
+    usecase "Xem danh sách bệnh nhân chờ khám trong ngày" as UC_Queue
+    usecase "Xem tiền sử bệnh án của bệnh nhân" as UC_History
+    usecase "Khám bệnh và Nhập chẩn đoán lâm sàng" as UC_Diagnose
+    usecase "Kê đơn thuốc điện tử" as UC_Prescribe
+    usecase "Hẹn lịch tái khám" as UC_ReExam
+}
+
+' Primary connect from Doctor
+Doctor --> UC_Login
+Doctor --> UC_WorkShift
+Doctor --> UC_Queue
+Doctor --> UC_Diagnose
+
+' Relationship <<include>>: Mandatory
+UC_WorkShift ..> UC_Login : <<include>>
+UC_Queue ..> UC_Login : <<include>>
+UC_Diagnose ..> UC_Login : <<include>>
+
+' Relationship <<extend>>: Optional
+UC_History ..> UC_Diagnose : <<extend>>
+UC_Prescribe ..> UC_Diagnose : <<extend>>
+UC_ReExam ..> UC_Diagnose : <<extend>>
+
+@enduml

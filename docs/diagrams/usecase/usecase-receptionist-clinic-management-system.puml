@@ -1,0 +1,44 @@
+@startuml
+title UseCase Receptionist - Clinic Management System
+
+left to right direction
+skinparam packageStyle rectangle
+skinparam shadowing false
+skinparam actorStyle awesome
+skinparam usecase {
+    BackgroundColor #FFFBEB
+    BorderColor #D97706
+    ArrowColor #475569
+    FontName Arial
+}
+
+actor "Lễ tân" as Receptionist
+
+rectangle "Phân hệ Lễ tân" {
+    usecase "Đăng nhập" as UC_Login
+    usecase "Check-in lịch hẹn cho bệnh nhân" as UC_CheckIn
+    usecase "Đặt lịch khám trực tiếp cho bệnh nhân tại quầy" as UC_WalkIn
+    usecase "Tạo nhanh hồ sơ bệnh nhân mới" as UC_QuickPatient
+    usecase "Tra cứu danh sách tất cả lịch hẹn của phòng khám trong ngày" as UC_ViewAppt
+    usecase "Thu phí khám của bệnh nhân và Xác nhận thanh toán" as UC_CollectFee
+    usecase "In hoá đơn khám bệnh cho bệnh nhân" as UC_PrintBill
+}
+
+' Primary connect from Receptionist
+Receptionist --> UC_Login
+Receptionist --> UC_CheckIn
+Receptionist --> UC_WalkIn
+Receptionist --> UC_ViewAppt
+Receptionist --> UC_CollectFee
+
+' Relationship <<include>>: Mandatory
+UC_CheckIn ..> UC_Login : <<include>>
+UC_WalkIn ..> UC_Login : <<include>>
+UC_ViewAppt ..> UC_Login : <<include>>
+UC_CollectFee ..> UC_Login : <<include>>
+
+' Relationship <<extend>>: Optional
+UC_QuickPatient ..> UC_WalkIn : <<extend>>
+UC_PrintBill ..> UC_CollectFee : <<extend>>
+
+@enduml
