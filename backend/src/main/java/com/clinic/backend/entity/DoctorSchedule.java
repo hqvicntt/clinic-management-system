@@ -42,7 +42,7 @@ public class DoctorSchedule extends BaseEntity {
     private LocalDate workDate;
 
     @Column(name = "start_time", nullable = false)
-    private LocalTime starTime;
+    private LocalTime startTime;
 
     @Column(name = "end_time", nullable = false)
     private LocalTime endTime;
